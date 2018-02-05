@@ -159,12 +159,62 @@ All model object get a few static methods that help with querying from the persi
 // gets all instances of User
 var users = User.All();
 
+// gets all instances of User ordered
+var usersOrder = User.All(typeof(User).GetProperty("Username"), orderDescending: true);
+
 // gets user with Id 1
 var user1 = User.Find(1);
 
 // gets the first 10 users ordered by decending Username
 var usersLimit = User.Subset(10, 0, typeof(User).GetProperty("Username"), true);
+
+// simple where
+var userWhere1 = User.Where(typeof(User).GetProperty("Username"), "=", "alexv");
+
+// simple where with limit
+var userWhereLimit = User.Where(typeof(User).GetProperty("Username"), "=", "alexv", limit: 10, offset: 10, orderBy: typeof(User).GetProperty("Email"), orderDescending: false);
+
+// where clause containers, any number of values can be provided and by default the OR statement is considered between each value. Setting IsUsingAndConditionBetweenValues to true changes the behavior
+var whereClause1 = new WhereQueryContainer()
+{
+	Comparer = "=",
+	Property = typeof(User).GetProperty("Email"),
+	IsUsingAndConditionBetweenValues = false,
+	Value = new List<object>() { "bla@bla.com", "some@email.com" }
+};
+
+var whereClause2 = new WhereQueryContainer()
+{
+	Comparer = ">",
+	Property = typeof(User).GetProperty("Id"),
+	Value = new List<object>() { 1 }
+};
+
+// complex where, similarly can be used with limits
+var userWhere2 = User.Where(new List<IWhereQueryContainer> { whereClause1, whereClause2 });
+
+// count all users
+var userCount = User.Count();
+
+// count number of users where conditions are met
+var userCountWhere = User.CountWhere(new List<IWhereQueryContainer> { whereClause1, whereClause2 });
+
+// gets a clean User object
+var template = User.Template();
 ```
+They are:
+- `All()` - Gets all instance in the database. Caller can supply property to order the query with.
+- `Find()` - Gets the instance by primary key value. The object should be of the type declared as the type of the property pointed at by the `PrimaryKey` property of the object.
+- `Subset()` - Gets a limited subset of records. It is usual to specify the property to order the records by and whether the order is ascending or descending, if not supplied the returned records will be unpredictable. The arguments are:
+   - `limit` - number of records to return.
+   - `offset` - number of records to skip from the top.
+   - `orderBy` - the property to order by.
+   - `orderDescending` - a bool indicating whether the order is ascending or descending.
+- `Where()` - supply a predicate for returned rows. A simple one property version as well as a more complex version with compund booleans is available. Further discussed below. Limit arguments as above can be optionally used.
+
+- `Count()` - returns total number of records. Can be slow!
+- `CountWhere()` - returns count of rows meeting the predicate.
+- `Template()` - returns a new clean instance of the object. Similar to using `new T()`
 
 # Transactions
 
