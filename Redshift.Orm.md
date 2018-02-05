@@ -3,7 +3,29 @@
 The ORM aims to simplify and standardize interaction with model objects. The library provides a base object `EntityObject<T>` which you can derive the root of your data objects from, a migration engine that can perform structural operations on your backend, and a script to help you generate these migration classes.
 
 # Model Setup
+The main base object, as mentioned is `EntityObject<T>`. All your model object should derive from it (possibly through another common base class). The general rule is that abstract derived classes should stay generic, and the concrete classes pass themselves up. This ensures proper cast returns from the manipulation methods and queries.
 
+```csharp
+namespace MyProject.Model
+{
+    using System;
+    using Redshift.Orm.EntityObject;
+
+    public abstract class BaseThing<T> : EntityObject<T>, IMyProjectBaseObject where T: IEntityObject
+    {
+        public Guid Uuid { get; set; }
+
+        public DateTime ModifiedOn { get; set; }
+    }
+
+    public class MyObjectA : BaseThing<MyObjectA>
+    {
+        // ...
+    }
+}
+```
+Note that the base object also implements `IMyProjectBaseObject`. This is not necessary but generally a good practice so that you have a base interface that fis your application.
+ 
 # Persistence Options
 
 ## Object Options
@@ -28,7 +50,6 @@ namespace Redshift.Sample.Model
 }
 
 ```
-
 The above class will be persisted in a table called `user` with the property called `Uuid` being the primary key of the table. It is possible to change this by overriding a few properties as demonstrated in the following:
 
 ```csharp
@@ -114,17 +135,37 @@ The `Delete()` method removes the object from the database.
 Both methods are overridable so you can adjust the behavior in your own base classes. Simple use of these methods:
 
 ```csharp
-            var user = new User
-            {
-                Username = "alex",
-                Password = "123",
-                Email = "bla@bla.com"
-            };
+var user = new User
+{
+    Username = "alex",
+    Password = "123",
+    Email = "bla@bla.com"
+};
 
-            user.Save();
+// saves the user
+user.Save();
 
-            user.Delete();
+// update the user
+user.Username = "alexv";
+user.Save();
+
+// delete the user
+user.Delete();
 ```
+# Queries
+All model object get a few static methods that help with querying from the persistence layer:
+
+```csharp
+// gets all instances of User
+var users = User.All();
+
+// gets user with Id 1
+var user1 = User.Find(1);
+
+// gets the first 10 users ordered by decending Username
+var usersLimit = User.Subset(10, 0, typeof(User).GetProperty("Username"), true);
+```
+
 # Transactions
 
 # Migrations
