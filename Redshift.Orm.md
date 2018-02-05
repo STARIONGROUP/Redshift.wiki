@@ -79,6 +79,52 @@ By default name of the property columns is the lowercase name of the property. T
 
 # Object Manipulation
 
+Every object deriving from `EntityObject<T>` has two methods that help with persistence:
+
+```csharp
+        /// <summary>
+        /// Creates or update an instance of this object in the database. All properties are written.
+        /// </summary>
+        /// <param name="userUuid">
+        /// The uuid of the user that has called this method.
+        /// </param>
+        /// <param name="ignoreNull">
+        /// If set to true will not submit explicitly set values.
+        /// </param>
+        /// <param name="transaction">
+        /// The transaction object.
+        /// </param>
+        /// <returns>
+        /// The <see cref="IEntityObject"/> that is saved.
+        /// </returns>
+        virtual IEntityObject Save(Guid? userUuid = null, bool ignoreNull = false, object transaction = null)
+```
+and
+```csharp
+        /// <summary>
+        /// The deletes this object from the database.
+        /// </summary>
+        /// <param name="transaction">The transaction object.</param>
+        virtual void Delete(object transaction = null)
+```
+The `Save()` method will persist the object (insert or update, if it already exists). Provide the transaction object to have transactional safety. More on this below. The `ignoreNull` argument will make the connector completely ignore the properties of the object that are set to null.
+
+The `Delete()` method removes the object from the database.
+
+Both methods are overridable so you can adjust the behavior in your own base classes. Simple use of these methods:
+
+```csharp
+            var user = new User
+            {
+                Username = "alex",
+                Password = "123",
+                Email = "bla@bla.com"
+            };
+
+            user.Save();
+
+            user.Delete();
+```
 # Transactions
 
 # Migrations
