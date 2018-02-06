@@ -28,6 +28,8 @@ Normally your connection details would come from some external configuration fil
 - PostgreSQL
 - MySQL *coming soon*
 
+Once the connector has been created, all the model manipulation and query methods as well as connector methods themselves will be available throughout the application lifetime.
+
 The `DatabaseSession` can also be used to interact with the database directly and manage transactions, but more on that later in the Migrations and Transactions sections.
 
 # Model Setup
@@ -301,5 +303,25 @@ SELECT * FROM user WHERE (email=bla@bla.com OR email=some@email.com) AND (id>1);
 ```
 The booleans within the individual containers get executed first.
 # Transactions
+For transactional safety you can use the `DatabaseSession` object to create and commit `transaction` objects. These objects can be passed into any operation either on the object or the connector to group these operations. All the operations get executed on the transaction commit, and if one fails, they all fail.
+
+```csharp
+var template = User.Template();
+
+var existingUser = User.Find(2);
+
+var transaction = DatabaseSession.Instance.CreateTransaction();
+
+// create columns
+DatabaseSession.Instance.Connector.CreateColumn(template.GetType().GetProperty("FirstName"), template, transaction); 
+
+// create primary key
+DatabaseSession.Instance.Connector.CreatePrimaryKeyConstraint(template, transaction);
+
+existingUser.Delete(transaction: transaction);
+
+// commit transaction
+DatabaseSession.Instance.Connector.CommitTransaction(transaction);
+```
 
 # Migrations
