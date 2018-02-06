@@ -2,7 +2,36 @@
 
 The ORM aims to simplify and standardize interaction with model objects. The library provides a base object `EntityObject<T>` which you can derive the root of your data objects from, a migration engine that can perform structural operations on your backend, and a script to help you generate these migration classes.
 
+# Database Session
+
+The `DatabaseSession` singleton is used to create and maintain your connection to the database throughout the lifetime of the application. Somewhere at the startup of your application (perhaps the bootstrapper) you would want to call the `CreateConnector()` method by supplying it the credentials for your connection. Here is a sample:
+
+```csharp
+try
+{
+	Logger.Info("Initializing database connection...");
+
+	// Create the connection
+	DatabaseSession.Instance.CreateConnector("localhost", 5432, "myDb", "myDbuser", "pass", ConnectorType.Postgresql);
+	
+	Logger.Info("Database connected...");
+}
+catch (Exception ex)
+{
+	Logger.Error(ex, "Failed to establish database connected...");
+}
+```
+Normally your connection details would come from some external configuration file.
+
+## Available Connector Types
+
+- PostgreSQL
+- MySQL *coming soon*
+
+The `DatabaseSession` can also be used to interact with the database directly and manage transactions, but more on that later in the Migrations and Transactions sections.
+
 # Model Setup
+
 The main base object, as mentioned is `EntityObject<T>`. All your model object should derive from it (possibly through another common base class). The general rule is that abstract derived classes should stay generic, and the concrete classes pass themselves up. This ensures proper cast returns from the manipulation methods and queries.
 
 ```csharp
