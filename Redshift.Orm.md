@@ -321,7 +321,7 @@ DatabaseSession.Instance.Connector.CreatePrimaryKeyConstraint(template, transact
 existingUser.Delete(transaction: transaction);
 
 // commit transaction
-DatabaseSession.Instance.Connector.CommitTransaction(transaction);
+DatabaseSession.Instance.CommitTransaction(transaction);
 ```
 
 # Migrations
