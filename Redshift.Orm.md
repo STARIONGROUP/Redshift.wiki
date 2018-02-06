@@ -216,6 +216,61 @@ They are:
 - `CountWhere()` - returns count of rows meeting the predicate.
 - `Template()` - returns a new clean instance of the object. Similar to using `new T()`
 
+## Where Statements
+
+As demonstrated above, there is a way to specify conditionals by the use of the `WhereQueryContainer` class. Providing a well formed list of these containers to the `Where()` method will help you quickly narrow down your search and feeds directly into filtering in Redshift.Api.
+
+Each container works on a single property. By providing the list of values you will effectively combine an `OR` statement for that particular property. Lets see an easy example:
+
+```csharp
+var whereClause1 = new WhereQueryContainer()
+{
+	Comparer = "=",
+	Property = typeof(User).GetProperty("Email"),
+	IsUsingAndConditionBetweenValues = false,
+	Value = new List<object>() { "bla@bla.com", "some@email.com" }
+};
+
+// complex where, similarly can be used with limits
+var userWhere2 = User.Where(new List<IWhereQueryContainer> { whereClause1 });
+```
+effectively translates into the following SQL query:
+
+```sql
+SELECT * FROM user WHERE email=bla@bla.com OR email=some@email.com;
+```
+Flipping `IsUsingAndConditionBetweenValues` to `true` will change that to:
+
+```sql
+SELECT * FROM user WHERE email=bla@bla.com AND email=some@email.com;
+```
+The above example does not make much sense of course, but consider a case where the comparer is `<>` and you will see the possibilities.
+
+Combining containers into a list makes a union (`AND`) operation between them. Consider the example:
+```csharp
+var whereClause1 = new WhereQueryContainer()
+{
+	Comparer = "=",
+	Property = typeof(User).GetProperty("Email"),
+	IsUsingAndConditionBetweenValues = false,
+	Value = new List<object>() { "bla@bla.com", "some@email.com" }
+};
+
+var whereClause2 = new WhereQueryContainer()
+{
+	Comparer = ">",
+	Property = typeof(User).GetProperty("Id"),
+	Value = new List<object>() { 1 }
+};
+
+// complex where, similarly can be used with limits
+var userWhere2 = User.Where(new List<IWhereQueryContainer> { whereClause1, whereClause2 });
+```
+This translates to:
+```sql
+SELECT * FROM user WHERE (email=bla@bla.com OR email=some@email.com) AND (id>1);
+```
+The booleans within the individual containers get executed first.
 # Transactions
 
 # Migrations
