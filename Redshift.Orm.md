@@ -323,5 +323,124 @@ existingUser.Delete(transaction: transaction);
 // commit transaction
 DatabaseSession.Instance.CommitTransaction(transaction);
 ```
-
 # Migrations
+Database migrations are supported out of the box as the standard mechanism to build up and seed your database structure. Migration classes are special classes deriving from `MigrationBase` class.
+
+In principle a generic Migration class will look like this:
+
+```csharp
+namespace Redshift.Sample.Migrations
+{
+    using System;
+
+    using Redshift.Orm.Database;
+
+    /// <summary>
+    /// The purpose of the <see cref="MyNewMigration"/> migration is to ....
+    /// </summary>
+    internal class MyNewMigration : MigrationBase
+    {
+        /// <summary>
+        /// Gets the unique <see cref="Guid"/> of the <see cref="IMigration"/>. This must be generated pre-compile time.
+        /// </summary>
+        public override Guid Uuid 
+        {
+            get 
+            { 
+                return Guid.Parse("6e58bd25-5bf2-43d7-88de-ffeb89036cf7"); 
+            }
+        }
+
+        /// <summary>
+        /// Gets the name of the <see cref="IMigration"/>.
+        /// </summary>
+        public override string Name
+        {
+            get 
+            { 
+                return this.GetType().Name; 
+            }
+        }
+
+        /// <summary>
+        /// Gets the full name of the migration. The full name of a migration is the <see cref="IMigration.Name"/> property
+        /// prepended with a long date. This is done for sorting purposes.
+        /// </summary>
+        public override string FullName
+        {
+            get
+            {
+                return string.Format("{0}_{1}", "20180126121430", this.Name);
+            }
+        }
+
+        /// <summary>
+        /// Gets the description.
+        /// </summary>
+        public override string Description
+        {
+            get 
+            { 
+                return "Some description here."; 
+            }
+        }
+
+        /// <summary>
+        /// Gets the version this migration belongs to
+        /// </summary>
+        public override Version Version
+        {
+            get
+            {
+                return new Version(2, 3, 4);
+            }
+        }
+
+        /// <summary>
+        /// The method that executes to apply a migration.
+        /// </summary>
+        public override void Migrate()
+        {
+            // what to do to migrate
+        }
+
+        /// <summary>
+        /// The method that executes if a migration fails.
+        /// </summary>
+        /// <remarks>To be used in case of migration failure. If the migration is fully transactioned, then this can be overriden and left blank. If it is not, then you can safely run this.Reverse().</remarks>
+        public override void MigrationReset()
+        {
+            // what to do in case of migration fail
+        }
+
+        /// <summary>
+        /// The method that executes if a migration needs to be rolled back.
+        /// </summary>
+        public override void Reverse()
+        {
+            // what to do to roll back the migration
+        }
+
+        /// <summary>
+        /// The seeds the database if needed. This method can be left empty.
+        /// </summary>
+        public override void Seed()
+        {
+            // any required seeding
+#if DEBUG
+
+#endif
+        }
+
+        /// <summary>
+        /// Checks whether the migration should execute.
+        /// </summary>
+        /// <returns>True if the migration should run.</returns>
+        public override bool ShouldMigrate()
+        {
+            // migration condition
+            return base.ShouldMigrate();
+        }
+    }
+}
+```
