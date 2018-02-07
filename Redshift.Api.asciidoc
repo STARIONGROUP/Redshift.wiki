@@ -147,3 +147,62 @@ return ApiHelper.ConstructFailResponse(
 return ApiHelper.ConstructErrorResponse(this.Negotiate, e, this.Context); // e is the exception
 ```
 *The exception message is actually not part of the response and just gets logged server side.*
+
+# ApiHelper
+
+You've seen some use of the static `ApiHelper` class above. It can do some more things for you. Consider the example from a module:
+
+```csharp
+var entity = "User";
+var type = ApiHelper.GetEntityTypeFromName(@"MyApp.DataModel", entity, "MyAppAssembly.DataModel"); 
+
+List<Attribute> attributes;
+
+var typeErrors = ApiHelper.GetTypeErrors(this.Negotiate, entity, type, out attributes, this.Context);
+
+if (typeErrors != null)
+{
+     return typeErrors;
+}
+```
+The first methods will resolve the `Type` object from a string name of a class. Returns null if the type cannot be resolved.
+
+The `GetTypeErrors()` method checks whether there is something related to the model object that should prevent it from being accessed with this method, for instance:
+
+- type was not resolved
+- if it is decorated with `[ApiIgnore]`
+- if the request method is not recognized
+- if the request method should not be allowed (`[ApiIgnoreMethod]`)
+
+If no errors are found, the method returns null. If something it is found, it returns the error response which you can just return directly from the module, as shown in the example.
+
+# Serializer
+
+To make use of the standardized serialization you can use the `JsonApiSerializer` class. You need to register it to your DI container in the bootstrapper (can be in `ApplicationStartup()`):
+
+```csharp
+container.Register<ISerializer, JsonApiSerializer>().AsSingleton();
+```
+You should also register the `JsonProcessor` in the bootstrapper's `InternalConfiguration` property:
+
+```csharp
+/// <summary>
+/// Nancy internal configuration. Used for registering content negotiators and processors.
+/// </summary>
+protected override NancyInternalConfiguration InternalConfiguration
+{
+    get
+    {
+        Logger.Info("Setting up response processors...");
+
+        var processors = new[]
+        {
+            typeof(JsonProcessor),
+            // add more processors if you need them...
+            
+        };
+
+        return NancyInternalConfiguration.WithOverrides(x => x.ResponseProcessors = processors);
+    }
+}
+```
