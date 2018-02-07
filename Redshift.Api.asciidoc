@@ -206,3 +206,10 @@ protected override NancyInternalConfiguration InternalConfiguration
     }
 }
 ```
+
+# CryptographyHelper
+
+Some helper methods to help with encrypting strings:
+
+- `CryptographyHelper.GetSalt()` - generates and returns a 32 byte random salt.
+- `CryptographyHelper.Encrypt(string password, string salt)` - creates and returns a SHA256 hash based on the password and string.
