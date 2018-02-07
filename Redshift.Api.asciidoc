@@ -1,3 +1,5 @@
+This documentation assumes use of NancyFX 2.0 (clinteastwood earliest) but parts of it could also work on 1.4.4.
+
 # Model Attributes
 
 The API extension adds a number of useful attributes to control how your model goes through the API.
