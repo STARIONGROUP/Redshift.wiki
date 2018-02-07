@@ -526,12 +526,8 @@ public override void Seed()
 {
 	var transaction = DatabaseSession.Instance.CreateTransaction();
 	var adminUsergroup = new Usergroup(Guid.NewGuid())
-							 {
-								 ClaimStrings = 
-									 new List<string>
-										 {
-											 Claim.All
-										 },
+		{
+			ClaimStrings = new List<string> { Claim.All },
 								 Name = "Administrator",
 								 Description =
 									 "The administrator usergroup has permissions to do everything.",
