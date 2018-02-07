@@ -642,4 +642,9 @@ public override void Seed()
 	DatabaseSession.Instance.CommitTransaction(transaction);
 }
 ```
-The templates for migrations should be 
+
+## Other MigrationEngine Methods
+
+- `MigrationEngine.DropAllTables(string schemaName)` - drops all tables in the given schema. *VERY DANGEROUS METHOD AND SHOULD BE USED WITH CARE*.
+- `MigrationEngine.Reset(string name = null, bool hard = false)` - resets one given migration identified by name. Hard reset indicates whether exceptions should be ignored.
+- `MigrationEngine.ResetTo(Version version, bool hard = false)` - specify a version number to roll back to.
