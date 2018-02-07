@@ -326,6 +326,13 @@ DatabaseSession.Instance.CommitTransaction(transaction);
 # Migrations
 Database migrations are supported out of the box as the standard mechanism to build up and seed your database structure. Migration classes are special classes deriving from `MigrationBase` class.
 
+You always start with a entirely clean database. The migration engine should be started by the application after the connector was made (usually in the bootstrapper).
+
+```csharp
+MigrationEngine.Migrate();
+```
+When the application starts it checks its list of migrations against the ones it finds in the migration table in the database. If any are missing, it attempts to apply them.
+
 In principle a generic Migration class will look like this:
 
 ```csharp
@@ -444,3 +451,17 @@ namespace Redshift.Sample.Migrations
     }
 }
 ```
+The important bits of the migration class:
+- It should derive from `MigrationBase`.
+- It should have a unique `Guid` identifier.
+- It should be called descriptively: `CreateSomeTableAndFillSomeValues` describes in the name what the migration does. The migration Name is then the name of the class.
+- The full name of the migration should contain a timestamp of when it was generated. This is then how it is sorted in the list of migrations and defines the order in which they are applied.
+- Add a good description. This gets saved into the migration table.
+- Version the migration. It is possible to roll back to certain versions.
+
+Methods:
+- `Migrate()` - what to do to perform the migration.
+- `MigrationReset()` - what to do if migration fails to apply, if anything. Usually if the migration is transaction safe, nothing should need to be added here.
+- `Reverse()` - what needs to be done to reverse the migration if it was successfully applied. If the migration was to create a table, this should contain removing of that table.
+- `Seed()` - Put here any actions of adding data. This is performed after the migration is performed successfully.
+- `ShouldMigrate()` - Conditions that should be met in order to proceed with applying the migration. If this returns `false` the migration is not applied. BY default the only check is the existence of the the migration in the migration table. The migration is added there only when it is applied successfully.
