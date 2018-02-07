@@ -220,8 +220,52 @@ Some helper methods to help with encrypting strings:
 
 # QueryParameterContainer
 
-NOTE: EntityResolverMap setup is required for the `QueryParameterContainer` to work (see above)
+NOTE: EntityResolverMap setup is required for the `QueryParameterContainer` to work (see above).
+
+The `QueryParameterContainer` class lets you resolve and store the information about the request w.r.t. url query parameters. 
+
+In your module create an instance of this class and give it the `Request` object as well as the `Type` of thing that you want to resolve this container for:
+
+```csharp
+var container = new QueryParameterContainer();
+container.Process(this.Request, type); // type = typeof(User) for instance or using the type resolver in ApiHelper.
+```
+
+The following is the list of hardcoded parameters that it understands:
+
+- `limit={int}` - limit a number of records that you want returned.
+- `page={int}` - a 1-based counting page number of records to return. If limit is 10, then `page=1` will give the forst 10, `page=2` the second set of 10 and so on. If `limit` is not set, the default number of 10 is used.
+- `order={string}` - specify what property to order the results by. Should be used in conjunction with `limit` and `page`. You can specify properties in camelCase or PascalCase.
+- `desc={true|false}` - specify whether the results should be sorted in a descending order. True by default.
+- `count={true|false}` - specify whether you expect the total number of objects (filtered if filter parameters are specified) to be returned.
+
+So an example url could look something like this:
+
+```
+localhost:4312/api/User?limit=12&page=2&order=username&desc=false
+```
+
+Furthermore, it can also perform property filtering and constrict the `List<IWhereQueryContainer>` needed for the ORM to perform fast and efficient `SELECT`s. The properties you provide must exist on the type, hence the use of `EntityResolverMap`.
+
+The filter properties can simply be provided as key-value pairs in the url. Multiple values for the same property can be separated by the `;` character. Consider the next example:
+
+```
+localhost:4312/api/User?limit=12&page=2&order=username&desc=false&username=alexvorobiev;naronphou;johnsmith&yearOfBirth=1986
+```
+This is equivalent to the following sql statement:
+
+```sql
+SELECT * FROM user WHERE (username=alexvorobiev OR username=naronphou OR username=johnsmith) AND yearofbirth=1986 LIMIT 10 OFFSET 20 ORDER BY username ASC 
+```
+See more on the ORM documentation to understand the `IWhereQueryContainer` class.
+
+NOTE: Currently the API filtering only supports the equality comparer and operates on the assumption of OR between values of the same property.
+
 
 # Querying Abstract Types
 
+Coming Soon
+
 # StatusCodeHandler
+
+Coming Soon
