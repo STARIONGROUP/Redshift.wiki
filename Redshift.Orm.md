@@ -465,3 +465,164 @@ Methods:
 - `Reverse()` - what needs to be done to reverse the migration if it was successfully applied. If the migration was to create a table, this should contain removing of that table.
 - `Seed()` - Put here any actions of adding data. This is performed after the migration is performed successfully.
 - `ShouldMigrate()` - Conditions that should be met in order to proceed with applying the migration. If this returns `false` the migration is not applied. BY default the only check is the existence of the the migration in the migration table. The migration is added there only when it is applied successfully.
+
+Utilize the `DatabaseConnector` methods to build up your database. Here is an example of a `Migrate()`, `Reverse()` and `Seed()`:
+
+```csharp
+/// <summary>
+/// The method that executes to apply a migration.
+/// </summary>
+public override void Migrate()
+{
+	var template = User.Template();
+	DatabaseSession.Instance.Connector.CreateTable(template);
+
+	var transaction = DatabaseSession.Instance.CreateTransaction();
+
+	// create columns
+	DatabaseSession.Instance.Connector.CreateColumn(template.GetType().GetProperty("CreatedOn"), template, transaction); 
+	DatabaseSession.Instance.Connector.CreateNotNullConstraint(template.GetType().GetProperty("CreatedOn"), template, transaction);
+	DatabaseSession.Instance.Connector.CreateColumn(template.GetType().GetProperty("Email"), template, transaction); 
+	DatabaseSession.Instance.Connector.CreateNotNullConstraint(template.GetType().GetProperty("Email"), template, transaction);
+	DatabaseSession.Instance.Connector.CreateColumn(template.GetType().GetProperty("FullName"), template, transaction); 
+	DatabaseSession.Instance.Connector.CreateNotNullConstraint(template.GetType().GetProperty("FullName"), template, transaction);
+	DatabaseSession.Instance.Connector.CreateColumn(template.GetType().GetProperty("IsActive"), template, transaction); 
+	DatabaseSession.Instance.Connector.CreateNotNullConstraint(template.GetType().GetProperty("IsActive"), template, transaction);
+	DatabaseSession.Instance.Connector.CreateColumn(template.GetType().GetProperty("IsDeprecated"), template, transaction); 
+	DatabaseSession.Instance.Connector.CreateNotNullConstraint(template.GetType().GetProperty("IsDeprecated"), template, transaction);
+	DatabaseSession.Instance.Connector.CreateColumn(template.GetType().GetProperty("ModifiedOn"), template, transaction); 
+	DatabaseSession.Instance.Connector.CreateNotNullConstraint(template.GetType().GetProperty("ModifiedOn"), template, transaction);
+	DatabaseSession.Instance.Connector.CreateColumn(template.GetType().GetProperty("Usergroup"), template, transaction); 
+	DatabaseSession.Instance.Connector.CreateNotNullConstraint(template.GetType().GetProperty("Usergroup"), template, transaction);
+	DatabaseSession.Instance.Connector.CreateColumn(template.GetType().GetProperty("Username"), template, transaction); 
+	DatabaseSession.Instance.Connector.CreateNotNullConstraint(template.GetType().GetProperty("Username"), template, transaction);
+	DatabaseSession.Instance.Connector.CreateColumn(template.GetType().GetProperty("Uuid"), template, transaction); 
+	DatabaseSession.Instance.Connector.CreateNotNullConstraint(template.GetType().GetProperty("Uuid"), template, transaction);
+
+	// create primary key
+	DatabaseSession.Instance.Connector.CreatePrimaryKeyConstraint(template, transaction);
+
+	// commit transaction
+	DatabaseSession.Instance.Connector.CommitTransaction(transaction);
+}
+
+/// <summary>
+/// The method that executes if a migration needs to be rolled back.
+/// </summary>
+public override void Reverse()
+{
+	var template = User.Template();
+	var transaction = DatabaseSession.Instance.CreateTransaction();
+	DatabaseSession.Instance.Connector.DeleteTable(template, transaction);
+
+	// commit transaction
+	DatabaseSession.Instance.Connector.CommitTransaction(transaction);
+}
+
+/// <summary>
+/// The seeds the database if needed. This method can be left empty.
+/// </summary>
+public override void Seed()
+{
+	var transaction = DatabaseSession.Instance.CreateTransaction();
+	var adminUsergroup = new Usergroup(Guid.NewGuid())
+							 {
+								 ClaimStrings = 
+									 new List<string>
+										 {
+											 Claim.All
+										 },
+								 Name = "Administrator",
+								 Description =
+									 "The administrator usergroup has permissions to do everything.",
+								 IsDeprecated = false
+							 };
+
+	var readonlyUsergroup = new Usergroup(Guid.NewGuid())
+							  {
+								  Description = "A readonly usergroup.",
+								  ClaimStrings = 
+									  new List<string>
+										  {
+											  Claim.Some
+										  },
+								  Name = "Readonly",
+								  IsDeprecated = false,
+							  };
+
+	var adminPassword = "somesecurepass";
+	var userPassword = "somesecurepass";
+
+#if DEBUG
+	// for testing
+	adminPassword = "password";
+	userPassword = "password";
+#endif
+
+	// seed default users
+	var adminUser = new User(Guid.NewGuid())
+	{
+		IsDeprecated = false,
+		Usergroup = adminUsergroup.Uuid,
+		Password = adminPassword,
+		Email = "admin@rheagroup.com",
+		FullName = "Admin",
+		Username = "admin",
+		IsActive = true
+	};
+
+	adminUsergroup.Save(adminUser.Uuid, transaction: transaction);
+	readonlyUsergroup.Save(adminUser.Uuid, transaction: transaction);
+	adminUser.Save(adminUser.Uuid, transaction: transaction);
+
+	// seed default users
+	var readonlyUser = new User(Guid.NewGuid())
+	{
+		IsDeprecated = false,
+		Usergroup = readonlyUsergroup.Uuid,
+		Password = userPassword,
+		Email = "user@rheagroup.com",
+		FullName = "User",
+		Username = "user",
+		IsActive = true
+	};
+
+	readonlyUser.Save(adminUser.Uuid, transaction: transaction);
+
+#if DEBUG
+	// in debug mode, create 10 more users.
+	for (int i = 0; i < 10; i++)
+	{
+		// seed default users
+		var adminUser1 = new User(Guid.NewGuid())
+		{
+			IsDeprecated = true,
+			Usergroup = adminUsergroup.Uuid,
+			Password = adminPassword,
+			Email = $"test{i}@rheagroup.com",
+			FullName = $"Admin{i}",
+			Username = $"admin{i}",
+			IsActive = false
+		};
+		
+		adminUser1.Save(adminUser.Uuid, transaction: transaction);
+
+		// seed default users
+		var normalUser1 = new User(Guid.NewGuid())
+		{
+			IsDeprecated = true,
+			Usergroup = readonlyUsergroup.Uuid,
+			Password = userPassword,
+			Email = $"testU{i}@rheagroup.com",
+			FullName = $"User{i}",
+			Username = $"user{i}",
+			IsActive = false
+		};
+
+		normalUser1.Save(adminUser.Uuid, transaction: transaction);
+	}
+#endif
+
+	DatabaseSession.Instance.CommitTransaction(transaction);
+}
+```
