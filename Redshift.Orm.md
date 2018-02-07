@@ -526,33 +526,30 @@ public override void Seed()
 {
 	var transaction = DatabaseSession.Instance.CreateTransaction();
 	var adminUsergroup = new Usergroup(Guid.NewGuid())
-		{
-			ClaimStrings = new List<string> { Claim.All },
-								 Name = "Administrator",
-								 Description =
-									 "The administrator usergroup has permissions to do everything.",
-								 IsDeprecated = false
-							 };
+	 {
+		 ClaimStrings = new List<string> { Claim.All },
+		 Name = "Administrator",
+		 Description = "The administrator usergroup has permissions to do everything.",
+		 IsDeprecated = false
+	 };
 
 	var readonlyUsergroup = new Usergroup(Guid.NewGuid())
-							  {
-								  Description = "A readonly usergroup.",
-								  ClaimStrings = 
-									  new List<string>
-										  {
-											  Claim.Some
-										  },
-								  Name = "Readonly",
-								  IsDeprecated = false,
-							  };
+	  {
+		  Description = "A readonly usergroup.",
+		  ClaimStrings = new List<string> { Claim.Some },
+		  Name = "Readonly",
+		  IsDeprecated = false,
+	  };
 
 	var adminPassword = "somesecurepass";
 	var userPassword = "somesecurepass";
 
 #if DEBUG
+
 	// for testing
 	adminPassword = "password";
 	userPassword = "password";
+
 #endif
 
 	// seed default users
@@ -586,6 +583,7 @@ public override void Seed()
 	readonlyUser.Save(adminUser.Uuid, transaction: transaction);
 
 #if DEBUG
+	
 	// in debug mode, create 10 more users.
 	for (int i = 0; i < 10; i++)
 	{
@@ -617,6 +615,7 @@ public override void Seed()
 
 		normalUser1.Save(adminUser.Uuid, transaction: transaction);
 	}
+	
 #endif
 
 	DatabaseSession.Instance.CommitTransaction(transaction);
