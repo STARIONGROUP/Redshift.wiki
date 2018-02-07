@@ -1,1 +1,147 @@
-Comin soon...
+# Model Attributes
+
+The API extension adds a number of useful attributes to control how your model goes through the API.
+
+## ApiDescription
+Add a description to your model class. The description can be used if you plan to generate a API documentation page. Can be used on classes and properties.
+
+```csharp
+[ApiDescription("A normal physical person.")]
+public class User : EntityObject<User>
+{
+    ...
+
+    [ApiDescription("A unique username used for authenticaltion.")]
+    public string Username { get; set; }
+
+    ...
+}
+```
+
+## ApiIgnore
+Marks the class or property as ignored. This means that the class will not be part of the API and no methods will be allowed. If the property has this attribute, it is ignored from serialization.
+```csharp
+[ApiIgnore]
+public class User : EntityObject<User>
+{
+    ...
+
+    [ApiIgnore]
+    public string Username { get; set; }
+
+    ...
+}
+```
+This is similar to `[IgnoreDataMember]` but `ApiIgnore` has no effect on persistence.
+
+## ApiIgnoreMethod
+
+Lets you restrict HTTP Methods that are allowed on a certain type. Uses a flagged enum.
+
+```csharp
+[ApiDescription("A normal physical person.")]
+[ApiIgnoreMethod(RestMethods.PATCH | RestMethods.DELETE, "Users cannot be PATCHED or DELETED.")]
+public class User : EntityObject<User>
+{
+    ...
+}
+```
+
+## ApiSerializeNull
+
+Nullify the properties value just before sending a response. Useful to hide things like passwords, but leaving the property part of the response.
+
+```csharp
+[ApiDescription("A normal physical person.")]
+[ApiIgnoreMethod(RestMethods.PATCH | RestMethods.DELETE, "Users cannot be PATCHED or DELETED.")]
+public class User : EntityObject<User>
+{
+    [ApiSerializeNull]
+    public string Password { get; set; }
+}
+```
+
+## ApiWarning
+
+Specify a warning message for the model type. Can be useful for API documentation.
+
+```csharp
+[ApiDescription("A normal physical person.")]
+[ApiIgnoreMethod(RestMethods.PATCH | RestMethods.DELETE, "Users cannot be PATCHED or DELETED.")]
+public class User : EntityObject<User>
+{
+    [EntityColumnNameOverride("electronicmail")]
+    [ApiWarning("The email should follow a specific regex pattern.")]
+    public string Email { get; set; }
+}
+```
+
+# Responses
+
+You can use the serialization and standard response facilities of this library in your NancyFx modules. The standard response follows the standard outlined by the JSend specification - https://labs.omniti.com/labs/jsend . A typical successful response looks something like:
+
+```json
+{
+    "status": "success",
+    "data": {
+        "user": [
+            {
+                "username": "admin",
+                "password": null,
+                "userGroup": "2a4f4ea3-1370-496c-9aaa-4c2b271b3afe",
+                "uuid": "847563d8-e086-4324-88bd-4871a576c5bf",
+                "createdOn": "2017-02-05T22:21:18",
+                "modifiedOn": "2017-02-05T22:21:18"
+            }
+        ],
+        "usergroup": [
+            {
+                ...,
+                "uuid": "2a4f4ea3-1370-496c-9aaa-4c2b271b3afe",
+                "createdOn": "2017-02-05T22:21:18",
+                "modifiedOn": "2017-02-05T22:21:18"
+            },
+            {
+                ...,
+                "uuid": "7a4f4ea3-1370-496c-9aaa-4c2b271b3afe",
+                "createdOn": "2017-02-05T22:21:18",
+                "modifiedOn": "2017-02-05T22:21:18"
+            }
+        ]
+    }
+}
+```
+The response carries the status and a data payload. The data section in C# can be constructed easily from your data model objects by creating an instance of `ResponseContainer`:
+
+```csharp
+var response = new ResponseContainer();
+response.AddToResponse(resp); // here resp is a IEnumerable of any model objects
+```
+Where `resp` is an `IEnumerable<IEntityObject>` with any number of any type of your model objects. The `ResponseContainer` will sort the objects into the correct type arrays.
+
+You can also add any arbitrary section into the data payload:
+
+```csharp
+response.Add("count", new List<object> { resp }); // here resp is a long
+```
+Once you are done composing the `ResponseContainer` simply make your module return a success response:
+
+```csharp
+return ApiHelper.ConstructSuccessResponse(this.Negotiate, response, this.Context);
+```
+
+You may chose to also send fail (request could not be handled) and error (something is wrong serverside) responses:
+
+```csharp
+return ApiHelper.ConstructFailResponse(
+    this.Negotiate,
+    entity, // pass a string to identify what caused the fail
+    "The query parameters are badly formatted and cannot be parsed.",
+    this.Context,
+    HttpStatusCode.BadRequest); // a specific code can be passed to narrow down the failure
+```
+
+```csharp
+return ApiHelper.ConstructErrorResponse(this.Negotiate, e, this.Context); // e is the exception
+```
+*The exception message is actually not part of the response and just gets logged server side.*
