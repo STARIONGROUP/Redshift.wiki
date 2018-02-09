@@ -218,6 +218,146 @@ Some helper methods to help with encrypting strings:
 
 # EntityResolverMap
 
+To enable some of the cool features you need to provide the API library with some metadata about your model. This is done by registering some information to the `EntityResolverMap`. This should be done during the application startup (probably in the bootstrapper). In the seed project, this is demonstrated by creating a static class such as this:
+
+```csharp
+namespace Redshift.Seed.Model
+{
+    using System;
+    using System.Collections.Generic;
+    using Api;
+
+    /// <summary>
+    /// Registry of the entity maps.
+    /// </summary>
+    public static class SeedResolverRegistry
+    {
+        /// <summary>
+        /// Register the various types.
+        /// </summary>
+        public static void Register()
+        {
+            // abstract entity resolver
+            EntityResolverMap.AbstractToConcreteMap.TryAdd("Thing", new List<Type> { typeof(User), typeof(Usergroup) });
+
+            // type property resolver
+            EntityResolverMap.TypeToPropertyResolverMap.TryAdd(typeof(User), UserResolver.PropertyMap);
+            EntityResolverMap.TypeToPropertyResolverMap.TryAdd(typeof(Usergroup), UsergroupResolver.PropertyMap);
+
+            // type property resolver
+            EntityResolverMap.ApiRouteToPropertyResolverMap.TryAdd("User", UserResolver.PropertyMap);
+            EntityResolverMap.ApiRouteToPropertyResolverMap.TryAdd("Usergroup", UsergroupResolver.PropertyMap);
+
+            // deserialization resolver
+            EntityResolverMap.DeserializationMap.TryAdd("user", UserResolver.FromJsonObject);
+            EntityResolverMap.DeserializationMap.TryAdd("usergroup", UsergroupResolver.FromJsonObject);
+        }
+    }
+}
+```
+Then calling the `Register()` method in the bootstrapper:
+
+```csharp
+// register model resolvers
+SeedResolverRegistry.Register();
+```
+The 4 maps that are included in the `EntityResolverMap`:
+
+- `AbstractToConcreteMap` - map abstract routes to specific concrete classes you would like them to return.
+- `TypeToPropertyResolverMap` - a pointer to the map of properties in the particular `EntityResolver`.
+- `ApiRouteToPropertyResolverMap` - similar to above, but works on string types.
+- `DeserializationMap` - pointer to deserialization function of each type in the `EntityResolver`.
+
+An `EntityResolver` is a supporting class that you should create for each concrete (and API enabled) model element. The two important parts on this class are:
+
+- A dictionary of properties and their corresponding types. The property names should correspond to dto/url format (camelCase).
+- A static method that takes a `JObject` and returns the model object.
+
+A sample `EntityResolver` class is shown below:
+
+```csharp
+namespace Redshift.Seed.Model
+{
+    using System;
+    using System.Collections.Generic;
+    using Api.Json;
+    using Newtonsoft.Json.Linq;
+
+    public static class UsergroupResolver
+    {
+        /// <summary>
+        /// Map of property names and types.
+        /// </summary>
+        public static readonly Dictionary<string, Type> PropertyMap = new Dictionary<string, Type>
+        {
+            {
+                "uuid", typeof(Guid)
+            },
+            {
+                "modifiedOn", typeof(DateTime)
+            },
+            {
+                "createdOn", typeof(DateTime)
+            },
+            {
+                "name", typeof(string)
+            },
+            {
+                "permissions", typeof(string)
+            }
+        };
+
+        /// <summary>
+        /// Instantiate and deserialize the properties of a <paramref name="Usergroup"/>
+        /// </summary>
+        /// <param name="jObject">The <see cref="JObject"/> containing the data</param>
+        /// <returns>The <see cref="User"/> to instantiate</returns>
+        public static Usergroup FromJsonObject(JObject jObject)
+        {
+            var iid = jObject["uuid"].ToObject<Guid>();
+
+            var usergroup = new Usergroup
+            {
+                Uuid = iid
+            };
+
+            if (!jObject["modifiedOn"].IsNullOrEmpty())
+            {
+                usergroup.ModifiedOn = jObject["modifiedOn"].ToObject<DateTime>();
+            }
+
+            if (!jObject["createdOn"].IsNullOrEmpty())
+            {
+                usergroup.CreatedOn = jObject["createdOn"].ToObject<DateTime>();
+            }
+
+            if (!jObject["name"].IsNullOrEmpty())
+            {
+                usergroup.Name = jObject["name"].ToObject<string>();
+            }
+
+            if (!jObject["permissions"].IsNullOrEmpty())
+            {
+                usergroup.Permissions.AddRange(jObject["permissions"].ToObject<IEnumerable<string>>());
+            }
+
+            After(usergroup, jObject);
+            return usergroup;
+        }
+
+        /// <summary>
+        /// Fills the object with the appropriate extra properties.
+        /// </summary>
+        /// <param name="usergroup">The user object.</param>
+        /// <param name="jObject">The json object to deserialize from.</param>
+        public static void After(Usergroup usergroup, JObject jObject)
+        {
+
+        }
+    }
+}
+```
+
 # QueryParameterContainer
 
 NOTE: EntityResolverMap setup is required for the `QueryParameterContainer` to work (see above).
@@ -260,11 +400,6 @@ SELECT * FROM user WHERE (username=alexvorobiev OR username=naronphou OR usernam
 See more on the ORM documentation to understand the `IWhereQueryContainer` class.
 
 NOTE: Currently the API filtering only supports the equality comparer and operates on the assumption of OR between values of the same property.
-
-
-# Querying Abstract Types
-
-Coming Soon
 
 # StatusCodeHandler
 
